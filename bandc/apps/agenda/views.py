@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.db.models import Count, Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -85,8 +87,12 @@ class MeetingDetail(DetailView):
     model = Meeting
 
     def get_object(self, **kwargs):
+        try:
+            meeting_date = date.fromisoformat(self.kwargs["date"])
+        except ValueError:
+            raise Http404("Invalid date")  # noqa: B904
         return get_object_or_404(
-            self.model, bandc__slug=self.kwargs["bandc_slug"], date=self.kwargs["date"]
+            self.model, bandc__slug=self.kwargs["bandc_slug"], date=meeting_date
         )
 
 
