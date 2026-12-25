@@ -19,7 +19,7 @@ dependencies = [
   "project-runpy",
   "pdfminer.six",
   "sh",
-  "sentry-sdk[django]",
+  "sentry-sdk",
 ]
 
 [dependency-groups]
