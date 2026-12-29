@@ -1,0 +1,57 @@
+<script>
+  async function thumbnailFrames(url) {
+    const response = await fetch(url);
+    const decoder = new ImageDecoder({ data: await response.arrayBuffer(), type: 'image/webp' });
+    try {
+      await decoder.tracks.ready;
+      const count = decoder.tracks.selectedTrack.frameCount;
+      const frames = [];
+      if (count < 2) return frames;
+
+      const canvas = document.createElement('canvas');
+      for (let frameIndex = 0; frameIndex < count; frameIndex++) {
+        const { image } = await decoder.decode({ frameIndex });
+        canvas.width = image.displayWidth;
+        canvas.height = image.displayHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        image.close();
+        frames.push(canvas.toDataURL());
+      }
+      return frames;
+    } finally {
+      decoder.close();
+    }
+  }
+
+  // Only multi-page thumbnails use the .p1-pN.webp filename.
+  if ('ImageDecoder' in window) {
+    for (const img of document.querySelectorAll('figure img[src*=".p1-p"]')) {
+      const src = img.getAttribute('src');
+      const caption = img.closest('figure').querySelector('figcaption');
+      const original = caption.textContent;
+      let frames, position, current;
+
+      img.addEventListener('pointermove', async event => {
+        if (event.pointerType !== 'mouse') return;
+        position = event.offsetX / img.clientWidth;
+        frames ??= thumbnailFrames(src).catch(() => []);
+        const pages = await frames;
+        if (!pages.length || position === undefined) return;
+
+        const index = Math.min(Math.floor(position * pages.length), pages.length - 1);
+        if (index === current) return;
+        current = index;
+        img.src = pages[index];
+        caption.textContent = original.replace('Page 1 of', 'Page ' + (index + 1) + ' of');
+      });
+
+      img.addEventListener('pointerleave', () => {
+        position = undefined;
+        if (current === undefined) return;
+        current = undefined;
+        img.src = src;
+        caption.textContent = original;
+      });
+    }
+  }
+</script>
